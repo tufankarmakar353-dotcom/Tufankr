@@ -1,0 +1,520 @@
+<!DOCTYPE html>html
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Tufan Color Trading Predictor</title>
+    <style>
+        /* ── reset & base ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e8edf5;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        /* ── main card ── */
+        .card {
+            width: 100%;
+            max-width: 400px;
+            background: linear-gradient(145deg, #141e33, #0f1729);
+            border-radius: 28px;
+            padding: 28px 24px 32px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            text-align: center;
+            transition: box-shadow 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 24px 60px rgba(0, 200, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        }
+
+        /* ── header ── */
+        .badge {
+            display: inline-block;
+            background: rgba(0, 230, 118, 0.12);
+            color: #66ffb2;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 4px 14px;
+            border-radius: 30px;
+            border: 1px solid rgba(0, 230, 118, 0.15);
+            margin-bottom: 16px;
+        }
+
+        .period-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 14px;
+            padding: 10px 16px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .period-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #8899bb;
+            letter-spacing: 0.3px;
+        }
+
+        .period-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: #c8d6f0;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 14px;
+            border-radius: 30px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── clock ── */
+        .clock {
+            font-size: 14px;
+            color: #6a7fa0;
+            font-weight: 450;
+            letter-spacing: 0.5px;
+            padding: 8px 0 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            margin-bottom: 20px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── number display ── */
+        .number-wrapper {
+            position: relative;
+            margin: 10px 0 18px;
+        }
+
+        .number {
+            font-size: 92px;
+            font-weight: 800;
+            line-height: 1;
+            transition: color 0.3s ease;
+            animation: dropIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            display: inline-block;
+            text-shadow: 0 0 40px rgba(255, 255, 255, 0.06);
+        }
+
+        @keyframes dropIn {
+            0% {
+                transform: translateY(-30px) scale(0.92);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .number-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6a7fa0;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: -6px;
+        }
+
+        /* ── color indicator ── */
+        .color-indicator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0 14px;
+            padding: 12px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .color-dot {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            transition: background 0.35s ease, box-shadow 0.35s ease;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
+        }
+
+        .color-name {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            transition: color 0.35s ease;
+        }
+
+        /* ── prediction stats ── */
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin: 16px 0 10px;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 10px 4px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .stat-item .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #5a6f8e;
+            font-weight: 600;
+        }
+
+        .stat-item .value {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-item .value.green {
+            color: #4cd9a0;
+        }
+        .stat-item .value.red {
+            color: #f87171;
+        }
+        .stat-item .value.violet {
+            color: #b084f7;
+        }
+
+        /* ── history bar ── */
+        .history {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 16px 0 6px;
+            flex-wrap: wrap;
+        }
+
+        .history-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .history-dot .num {
+            opacity: 0.7;
+        }
+
+        /* ── responsive ── */
+        @media (max-width: 420px) {
+            .card {
+                padding: 20px 16px 24px;
+            }
+            .number {
+                font-size: 68px;
+            }
+            .color-dot {
+                width: 36px;
+                height: 36px;
+            }
+            .color-name {
+                font-size: 17px;
+            }
+            .period-value {
+                font-size: 15px;
+                padding: 0 10px;
+            }
+            .stats {
+                gap: 5px;
+            }
+            .stat-item .value {
+                font-size: 15px;
+            }
+        }
+
+        /* ── utility ── */
+        .mt-1 {
+            margin-top: 4px;
+        }
+        .text-muted {
+            color: #5a6f8e;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="app">
+
+        <!-- badge -->
+        <div class="badge">● Live Predictor</div>
+
+        <!-- period -->
+        <div class="period-row">
+            <span class="period-label">Period</span>
+            <span class="period-value" id="period">------</span>
+        </div>
+
+        <!-- clock -->
+        <div class="clock" id="clock">--:--:-- IST</div>
+
+        <!-- number -->
+        <div class="number-wrapper">
+            <div class="number" id="number">0</div>
+            <div class="number-label">Current Result</div>
+        </div>
+
+        <!-- color indicator -->
+        <div class="color-indicator">
+            <div class="color-dot" id="colorDot" style="background:#4cd9a0;"></div>
+            <span class="color-name" id="colorName">Green</span>
+        </div>
+
+        <!-- stats -->
+        <div class="stats">
+            <div class="stat-item">
+                <div class="label">Green</div>
+                <div class="value green" id="greenCount">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="label">Red</div>
+                <div class="value red" id="redCount">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="label">Violet</div>
+                <div class="value violet" id="violetCount">0</div>
+            </div>
+        </div>
+
+        <!-- history -->
+        <div class="history" id="history"></div>
+        <div class="text-muted mt-1">last 10 results</div>
+
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ─── color mapping ──────────────────────────────────────────────
+            const COLOR_MAP = {
+                0: { name: 'Green', hex: '#4cd9a0', css: 'green' },
+                1: { name: 'Red', hex: '#f87171', css: 'red' },
+                2: { name: 'Violet', hex: '#b084f7', css: 'violet' },
+                3: { name: 'Green', hex: '#4cd9a0', css: 'green' },
+                4: { name: 'Red', hex: '#f87171', css: 'red' },
+                5: { name: 'Violet', hex: '#b084f7', css: 'violet' },
+                6: { name: 'Green', hex: '#4cd9a0', css: 'green' },
+                7: { name: 'Red', hex: '#f87171', css: 'red' },
+                8: { name: 'Violet', hex: '#b084f7', css: 'violet' },
+                9: { name: 'Green', hex: '#4cd9a0', css: 'green' },
+            };
+
+            // ─── DOM refs ──────────────────────────────────────────────────
+            const periodEl = document.getElementById('period');
+            const clockEl = document.getElementById('clock');
+            const numberEl = document.getElementById('number');
+            const colorDot = document.getElementById('colorDot');
+            const colorName = document.getElementById('colorName');
+            const greenCount = document.getElementById('greenCount');
+            const redCount = document.getElementById('redCount');
+            const violetCount = document.getElementById('violetCount');
+            const historyEl = document.getElementById('history');
+
+            // ─── state ──────────────────────────────────────────────────────
+            let history = []; // last 10 numbers
+            let stats = { green: 0, red: 0, violet: 0 };
+
+            // ─── helpers ────────────────────────────────────────────────────
+            function getIndiaTime() {
+                const now = new Date();
+                return new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+            }
+
+            function pad(n) {
+                return String(n).padStart(2, '0');
+            }
+
+            function formatPeriod(d) {
+                const y = d.getFullYear();
+                const m = pad(d.getMonth() + 1);
+                const day = pad(d.getDate());
+                const h = pad(d.getHours());
+                const min = pad(d.getMinutes());
+                return `${y}${m}${day}${h}${min}`;
+            }
+
+            function formatClock(d) {
+                const day = pad(d.getDate());
+                const m = pad(d.getMonth() + 1);
+                const y = d.getFullYear();
+                const h = pad(d.getHours());
+                const min = pad(d.getMinutes());
+                const s = pad(d.getSeconds());
+                return `${day}-${m}-${y} ${h}:${min}:${s} IST`;
+            }
+
+            function getColorInfo(num) {
+                return COLOR_MAP[num] || COLOR_MAP[0];
+            }
+
+            // ─── update history & stats ────────────────────────────────────
+            function pushHistory(num) {
+                history.push(num);
+                if (history.length > 10) history.shift();
+
+                // recalc stats
+                stats = { green: 0, red: 0, violet: 0 };
+                for (const n of history) {
+                    const info = getColorInfo(n);
+                    stats[info.css] = (stats[info.css] || 0) + 1;
+                }
+
+                renderHistory();
+                renderStats();
+            }
+
+            function renderHistory() {
+                let html = '';
+                for (const n of history) {
+                    const info = getColorInfo(n);
+                    html += `
+                                <div class="history-dot" style="background:${info.hex};">
+                                    <span class="num">${n}</span>
+                                </div>
+                            `;
+                }
+                // fill empty slots
+                const empty = 10 - history.length;
+                for (let i = 0; i < empty; i++) {
+                    html += `
+                                <div class="history-dot" style="background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.04);">
+                                    <span class="num" style="opacity:0.2;">·</span>
+                                </div>
+                            `;
+                }
+                historyEl.innerHTML = html;
+            }
+
+            function renderStats() {
+                greenCount.textContent = stats.green || 0;
+                redCount.textContent = stats.red || 0;
+                violetCount.textContent = stats.violet || 0;
+            }
+
+            // ─── generate new result ──────────────────────────────────────
+            function generateResult() {
+                // deterministic pseudo-random based on period to avoid flicker
+                // but we want it to feel "live" — use a simple seeded approach
+                const now = getIndiaTime();
+                const seed = now.getFullYear() * 10000 +
+                    (now.getMonth() + 1) * 100 +
+                    now.getDate() * 1000000 +
+                    now.getHours() * 10000 +
+                    now.getMinutes() * 100 +
+                    now.getSeconds();
+
+                // simple LCG-ish
+                const num = (seed * 9301 + 49297) % 10;
+                return num;
+            }
+
+            // ─── update UI ──────────────────────────────────────────────────
+            let lastPeriod = '';
+
+            function updateUI() {
+                const now = getIndiaTime();
+
+                // clock
+                clockEl.textContent = formatClock(now);
+
+                // period
+                const period = formatPeriod(now);
+                periodEl.textContent = period;
+
+                // only generate new number when period changes (every minute)
+                if (period !== lastPeriod) {
+                    lastPeriod = period;
+
+                    // generate number based on period
+                    const num = generateResult();
+                    const info = getColorInfo(num);
+
+                    // update number with animation
+                    numberEl.textContent = num;
+                    // re-trigger animation
+                    numberEl.style.animation = 'none';
+                    void numberEl.offsetHeight;
+                    numberEl.style.animation = 'dropIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards';
+
+                    // update color
+                    colorDot.style.background = info.hex;
+                    colorDot.style.boxShadow = `0 0 30px ${info.hex}44`;
+                    colorName.textContent = info.name;
+                    colorName.style.color = info.hex;
+
+                    // push to history
+                    pushHistory(num);
+                }
+            }
+
+            // ─── init ──────────────────────────────────────────────────────
+            function init() {
+                // populate with some dummy history
+                const dummy = [3, 7, 1, 9, 4, 6, 2, 8, 0, 5];
+                history = dummy.slice(0, 6);
+                for (const n of history) {
+                    const info = getColorInfo(n);
+                    stats[info.css] = (stats[info.css] || 0) + 1;
+                }
+                renderHistory();
+                renderStats();
+
+                // set initial number
+                const now = getIndiaTime();
+                lastPeriod = formatPeriod(now);
+                periodEl.textContent = lastPeriod;
+                clockEl.textContent = formatClock(now);
+
+                const initialNum = generateResult();
+                const info = getColorInfo(initialNum);
+                numberEl.textContent = initialNum;
+                colorDot.style.background = info.hex;
+                colorDot.style.boxShadow = `0 0 30px ${info.hex}44`;
+                colorName.textContent = info.name;
+                colorName.style.color = info.hex;
+                pushHistory(initialNum);
+
+                // start interval
+                setInterval(updateUI, 1000);
+            }
+
+            init();
+
+        })();
+    </script>
+
+</body>
+</html>
